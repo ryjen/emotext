@@ -49,9 +49,9 @@ Production secrets are runtime inputs and must not be committed.
 Required production variables include:
 
 ```text
-DATABASE_URL
+DATABASE_URL or DATABASE_URL_FILE
 SECRET_KEY_BASE or SECRET_KEY_BASE_FILE
-GUARDIAN_SECRET_KEY
+GUARDIAN_SECRET_KEY or GUARDIAN_SECRET_KEY_FILE
 GITHUB_CLIENT_ID
 GITHUB_CLIENT_SECRET
 FACEBOOK_CLIENT_ID
@@ -67,7 +67,7 @@ FACEBOOK_REDIRECT_URI
 
 Generate `SECRET_KEY_BASE` with `mix phx.gen.secret`.
 
-When `SECRET_KEY_BASE_FILE` is configured it takes precedence over `SECRET_KEY_BASE`. The file is read directly by the application with a 64 KiB limit; missing, unreadable, empty, or oversized files fail startup without falling back to the environment value.
+For the database URL, endpoint key and Guardian key, a configured `_FILE` path takes precedence over the direct value. Mount each file read-only and readable by the container user. The application reads up to 64 KiB per secret at startup and trims trailing whitespace. An empty path or a missing, unreadable, empty or oversized file fails startup without fallback. Keep the Guardian and endpoint keys independent.
 
 ## Security model
 

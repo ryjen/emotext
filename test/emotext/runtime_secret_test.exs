@@ -5,7 +5,8 @@ defmodule Emotext.RuntimeSecretTest do
 
   @env_key "SECRET_KEY_BASE"
   @file_env_key "SECRET_KEY_BASE_FILE"
-  @managed_env [@env_key, @file_env_key, "DATABASE_URL", "GUARDIAN_SECRET_KEY"]
+  @managed_env ~w(SECRET_KEY_BASE SECRET_KEY_BASE_FILE DATABASE_URL DATABASE_URL_FILE
+                  GUARDIAN_SECRET_KEY GUARDIAN_SECRET_KEY_FILE)
 
   setup do
     original = Map.new(@managed_env, &{&1, System.get_env(&1)})
@@ -47,6 +48,29 @@ defmodule Emotext.RuntimeSecretTest do
       |> Keyword.fetch!(Emotext.Web.Endpoint)
 
     assert endpoint_config[:secret_key_base] == "runtime-file-secret"
+  end
+
+  test "production database and Guardian files take precedence and fail closed" do
+    System.put_env(@env_key, "environment-secret")
+    System.put_env("DATABASE_URL", "ecto://localhost/unused")
+    System.put_env("GUARDIAN_SECRET_KEY", "unused")
+    System.put_env("DATABASE_URL_FILE", write_secret!("ecto://localhost/emotext_test\n"))
+    System.put_env("GUARDIAN_SECRET_KEY_FILE", write_secret!("guardian-file-secret\n"))
+
+    config = Config.Reader.read!("config/runtime.exs", env: :prod)
+    assert config[:emotext][Emotext.Repo][:url] == "ecto://localhost/emotext_test"
+    assert config[:emotext][Emotext.Guardian][:secret_key] == "guardian-file-secret"
+
+    for key <- ~w(DATABASE_URL_FILE GUARDIAN_SECRET_KEY_FILE) do
+      path = System.fetch_env!(key)
+      System.put_env(key, write_secret!("\n"))
+
+      assert_raise RuntimeError, "#{key} points to an empty secret file", fn ->
+        Config.Reader.read!("config/runtime.exs", env: :prod)
+      end
+
+      System.put_env(key, path)
+    end
   end
 
   test "file secret preserves leading whitespace while trimming trailing whitespace" do
