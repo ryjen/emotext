@@ -136,7 +136,7 @@ jobs:
       - name: Build actual production image without publication
         run: docker build --file Dockerfile --tag emotext-ci-smoke:"${{ github.event.pull_request.head.sha }}" .
 
-      - name: Prove non-root startup with PostgreSQL and read-only file secret
+      - name: Prove non-root startup with PostgreSQL and read-only file secrets
         env:
           IMAGE: emotext-ci-smoke:${{ github.event.pull_request.head.sha }}
         run: |
@@ -150,20 +150,24 @@ jobs:
             rm -rf -- "$work"
           }
           trap cleanup EXIT
-          openssl rand -hex 64 > "$work/secret_key_base"
-          chmod 0444 "$work/secret_key_base"
+          mkdir "$work/secrets"
+          openssl rand -hex 64 > "$work/secrets/secret_key_base"
+          openssl rand -hex 64 > "$work/secrets/guardian_secret_key"
+          printf 'ecto://postgres:postgres@host.docker.internal:5432/emotext_test\n' > "$work/secrets/database_url"
+          chmod 0755 "$work/secrets"
+          chmod 0444 "$work/secrets/"*
           {
-            printf 'DATABASE_URL=ecto://postgres:postgres@host.docker.internal:5432/emotext_test\n'
+            printf 'DATABASE_URL_FILE=/run/secrets/database_url\n'
             printf 'PHX_HOST=localhost\nPORT=4000\nPHX_SERVER=true\n'
             printf 'SECRET_KEY_BASE_FILE=/run/secrets/secret_key_base\n'
-            printf 'GUARDIAN_SECRET_KEY=%s\n' "$(openssl rand -hex 64)"
+            printf 'GUARDIAN_SECRET_KEY_FILE=/run/secrets/guardian_secret_key\n'
           } > "$work/runtime.env"
           chmod 0600 "$work/runtime.env"
 
           docker run --rm \
             --add-host=host.docker.internal:host-gateway \
             --env-file "$work/runtime.env" \
-            --mount "type=bind,source=$work/secret_key_base,target=/run/secrets/secret_key_base,readonly" \
+            --mount "type=bind,source=$work/secrets,target=/run/secrets,readonly" \
             --entrypoint /app/bin/emotext "$IMAGE" eval \
             'Ecto.Migrator.with_repo(Emotext.Repo, fn repo -> Ecto.Migrator.run(repo, Application.app_dir(:emotext, "priv/repo/migrations"), :up, all: true) end)'
 
@@ -171,7 +175,7 @@ jobs:
             --add-host=host.docker.internal:host-gateway \
             --publish 127.0.0.1:14000:4000 \
             --env-file "$work/runtime.env" \
-            --mount "type=bind,source=$work/secret_key_base,target=/run/secrets/secret_key_base,readonly" \
+            --mount "type=bind,source=$work/secrets,target=/run/secrets,readonly" \
             "$IMAGE"
 
           test "$(docker inspect --format '{{.Config.User}}' "$name")" = nobody
@@ -187,14 +191,14 @@ jobs:
             sleep 2
           done
           test "$healthy" -eq 1
-          echo "OCI_SMOKE=PASS (receiving merge tree, PostgreSQL 16, read-only file secret, unprivileged user, HTTP)"
+          echo "OCI_SMOKE=PASS (receiving merge tree, PostgreSQL 16, read-only file secrets, unprivileged user, HTTP)"
 
           # All credentials below are generated in this disposable PostgreSQL
           # service. Do not echo or persist the short-lived Guardian token.
           WS_TOKEN="$(docker run --rm \
             --add-host=host.docker.internal:host-gateway \
             --env-file "$work/runtime.env" \
-            --mount "type=bind,source=$work/secret_key_base,target=/run/secrets/secret_key_base,readonly" \
+            --mount "type=bind,source=$work/secrets,target=/run/secrets,readonly" \
             --entrypoint /app/bin/emotext "$IMAGE" eval \
             'Ecto.Migrator.with_repo(Emotext.Repo, fn repo -> user = repo.insert!(%Emotext.User{username: "ws-smoke", email: "ws-smoke@example.invalid", encrypted_password: Bcrypt.hash_pwd_salt("disposable-smoke-only"), gender: :unknown}); {:ok, token, _} = Emotext.Guardian.encode_and_sign(user); IO.puts("WS_JWT=" <> token) end)' \
             | sed -n 's/^WS_JWT=//p' | tail -n 1)"
@@ -210,7 +214,7 @@ jobs:
             --add-host=host.docker.internal:host-gateway \
             --publish 127.0.0.1:14000:4000 \
             --env-file "$work/runtime.env" \
-            --mount "type=bind,source=$work/secret_key_base,target=/run/secrets/secret_key_base,readonly" \
+            --mount "type=bind,source=$work/secrets,target=/run/secrets,readonly" \
             "$IMAGE"
           healthy=0
           for attempt in $(seq 1 45); do

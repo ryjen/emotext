@@ -21,12 +21,7 @@ if System.get_env("PHX_SERVER") do
 end
 
 if config_env() == :prod do
-  database_url =
-    System.get_env("DATABASE_URL") ||
-      raise """
-      environment variable DATABASE_URL is missing.
-      For example: ecto://USER:PASS@HOST/DATABASE
-      """
+  database_url = Emotext.RuntimeSecret.fetch!("DATABASE_URL", "DATABASE_URL_FILE")
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
@@ -62,11 +57,7 @@ if config_env() == :prod do
     secret_key_base: secret_key_base
 
   guardian_secret_key =
-    System.get_env("GUARDIAN_SECRET_KEY") ||
-      raise """
-      environment variable GUARDIAN_SECRET_KEY is missing.
-      Generate an independent high-entropy secret for Guardian token signing.
-      """
+    Emotext.RuntimeSecret.fetch!("GUARDIAN_SECRET_KEY", "GUARDIAN_SECRET_KEY_FILE")
 
   config :emotext, Emotext.Guardian,
     issuer: "emotext",
