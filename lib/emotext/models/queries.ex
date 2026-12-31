@@ -34,7 +34,8 @@ defmodule Emotext.ActionQuery do
   def by_name_for_user(name, user) do
     from a in Action,
       where: a.name == ^name and (is_nil(a.user_id) or a.user_id == ^user.id),
-      order_by: [asc_nulls_last: a.user_id]
+      order_by: [asc_nulls_last: a.user_id],
+      limit: 1
   end
 
   def available_to_user(user) do
@@ -64,6 +65,7 @@ defmodule Emotext.AliasQuery do
     from a in Alias,
       where: a.name == ^name and (is_nil(a.user_id) or a.user_id == ^user.id),
       order_by: [asc_nulls_last: a.user_id],
+      limit: 1,
       preload: [:action]
   end
 

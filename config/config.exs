@@ -5,7 +5,15 @@
 # is restricted to this project.
 import Config
 
+adapter =
+  case System.get_env("EMOTEXT_DB", "postgres") do
+    "postgres" -> Ecto.Adapters.Postgres
+    "sqlite" -> Ecto.Adapters.SQLite3
+    _ -> raise "EMOTEXT_DB must be postgres or sqlite"
+  end
+
 config :emotext,
+  repo_adapter: adapter,
   ecto_repos: [Emotext.Repo],
   generators: [timestamp_type: :utc_datetime, binary_id: true]
 

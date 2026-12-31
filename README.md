@@ -28,7 +28,7 @@ mise run check
 
 The upgrade candidate pins Elixir 1.20.4, Erlang/OTP 29.1.1, and Phoenix 1.8, with the reproducible Nix environment and OCI builder kept aligned. Preserve exact-head test and dependency-audit evidence before accepting a release.
 
-PostgreSQL is required for the test suite. The CI workflow provisions PostgreSQL 16.
+The default test suite uses PostgreSQL 16 in CI. For a local SQLite run, see Single-node SQLite below.
 
 ## Useful tasks
 
@@ -49,7 +49,7 @@ Production secrets are runtime inputs and must not be committed.
 Required production variables include:
 
 ```text
-DATABASE_URL
+DATABASE_URL (PostgreSQL) or SQLITE_DATABASE_PATH (SQLite)
 SECRET_KEY_BASE or SECRET_KEY_BASE_FILE
 GUARDIAN_SECRET_KEY
 GITHUB_CLIENT_ID
@@ -91,13 +91,42 @@ controllers / channel protocol
 domain + authorization rules
           |
           v
-Ecto / PostgreSQL
+Ecto / PostgreSQL or SQLite
           |
           v
 Phoenix PubSub / connected clients
 ```
 
 The current code predates this target separation in places. Modernization should preserve observable behavior while moving authorization and domain rules out of transport-specific controllers/channels.
+
+## Text emotes
+
+Type `/` or select the slash button to browse available commands. Narrow the
+list by typing, then tap a command or press Tab. Send `/wave` to the room,
+`/wave Fred` to a person or `:)` as a shortcut for `/smile`.
+
+Migrations create tables only. After migrating a new release database, run
+`/app/bin/emotext eval 'Ecto.Migrator.with_repo(Emotext.Repo, fn _ -> IO.inspect(Emotext.Catalog.install!()) end)'`
+before the first start. The installer loads the original seed definitions
+in one transaction when both global tables are empty. Expect 244 actions
+and 76 aliases. If either table already has global entries, it reports the
+counts without changing them. Investigate partial catalogs separately.
+
+## Single-node SQLite
+
+PostgreSQL remains the default. Ecto selects the adapter at compile time.
+For SQLite, run `EMOTEXT_DB=sqlite mix test` or build the image with
+`podman build --build-arg EMOTEXT_DB=sqlite -t localhost/emotext:sqlite .`.
+Rebuild when switching adapters. The SQLite release requires an absolute
+`SQLITE_DATABASE_PATH` instead of DATABASE_URL. Both releases require the
+same signing secrets.
+
+Mount a writable local directory for the database, WAL and shared-memory
+files. Run migrations against a fresh volume before starting one replica.
+The release uses WAL, foreign keys, one connection and a 5-second busy
+timeout. It retains the newest 500 history rows, breaking timestamp ties
+by insertion order. This does not convert existing PostgreSQL or legacy
+SQLite data. Test recovery before storing real user data.
 
 ## Docker
 
@@ -107,7 +136,7 @@ The historical Docker Compose file is **development-only**, not a production dep
 SECRET_KEY_BASE="$(mix phx.gen.secret)" GUARDIAN_SECRET_KEY="$(mix phx.gen.secret)" docker compose up --build
 ```
 
-Use independent, non-default secrets for any actual deployment. Production containers require PostgreSQL, a persistent/restore-qualified data service, and an authorized ingress/secret configuration.
+Use independent, non-default secrets for any actual deployment. The production release workflow targets PostgreSQL. All deployments need durable storage, verified recovery and authorized ingress and secrets.
 
 ## OCI publication and Hyperion
 

@@ -3,7 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
     <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
     <meta name="description" content="" />
     <meta name="author" content="" />
@@ -11,15 +14,11 @@
       <meta name="guardian_token" content={"#{current_token(@conn)}"} />
     <% end %>
 
-    <title>emotext</title>
-    <link rel="stylesheet" href="/assets/app.css" />
-    <link
-      href="https://fonts.googleapis.com/css?family=Source+Code+Pro:400,300,700"
-      rel="stylesheet"
-      type="text/css"
-    />
+    <title>Emotext · Chat</title>
+    <meta name="theme-color" content="#100f1d" />
+    <link rel="stylesheet" href={static_path(@conn, "/assets/app.css")} />
   </head>
-  <body class="bg-white antialiased">
+  <body class="antialiased">
     {@inner_content}
   </body>
 </html>

@@ -6,7 +6,11 @@ defmodule Emotext.Repo.Migrations.RestoreOwnershipConstraints do
     create_if_not_exists unique_index(:users, [:email])
 
     alter table(:aliases) do
-      add_if_not_exists :user_id, references(:users, type: :binary_id, on_delete: :delete_all)
+      if repo().__adapter__() == Ecto.Adapters.SQLite3 do
+        add :user_id, references(:users, type: :binary_id, on_delete: :delete_all)
+      else
+        add_if_not_exists :user_id, references(:users, type: :binary_id, on_delete: :delete_all)
+      end
     end
 
     create_if_not_exists index(:aliases, [:user_id])

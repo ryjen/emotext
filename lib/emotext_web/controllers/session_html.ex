@@ -1,7 +1,6 @@
 defmodule Emotext.Web.SessionHTML do
   use Emotext.Web, :html
   import Phoenix.HTML.Form
-  import Phoenix.Naming, only: [humanize: 1]
 
   embed_templates "session_html/*"
 

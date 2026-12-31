@@ -1,14 +1,21 @@
 import Config
 
 # Configure your database
-config :emotext, Emotext.Repo,
-  username: "emotext",
-  password: "emotext",
-  database: "emotext_development",
-  stacktrace: true,
-  show_sensitive_data_on_connection_error: true,
-  # The amount of database connections in the pool
-  pool_size: 10
+if System.get_env("EMOTEXT_DB") == "sqlite" do
+  config :emotext, Emotext.Repo,
+    database: Path.expand("../db/development.sqlite3", __DIR__),
+    stacktrace: true,
+    pool_size: 1
+else
+  config :emotext, Emotext.Repo,
+    username: "emotext",
+    password: "emotext",
+    database: "emotext_development",
+    stacktrace: true,
+    show_sensitive_data_on_connection_error: true,
+    # The amount of database connections in the pool
+    pool_size: 10
+end
 
 # For development, we disable any cache and enable
 # debugging and code reloading.
