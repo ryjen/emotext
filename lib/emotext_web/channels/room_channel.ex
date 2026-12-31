@@ -41,34 +41,27 @@ defmodule Emotext.Web.RoomChannel do
       end
   end
 
-  def action_str(str, user) do
-    if str != nil do
-      str = gender_str(str, user)
-      String.replace(str, "$n", user.screen_name)
+  def action_str(str, user), do: action_str(str, user, nil)
+
+  def action_str(str, user, target) do
+    if template = gender_str(str, target || user) do
+      Regex.replace(~r/\$[nNeEmMsS]/, template, fn token ->
+        person = if token == String.upcase(token), do: target || user, else: user
+        pronoun(String.downcase(token), person)
+      end)
     end
   end
 
-  def action_str(str, user, vict) do
-    if str != nil do
-      str = gender_str(str, vict)
-      str = action_str(str, user)
-      String.replace(str, "$N", vict.screen_name)
-      #   cond do
-      #     true ->
-      #       str = String.replace(str, "$S", "its");
-      #       str = String.replace(str, "$M", "it");
-      #       str = String.replace(str, "$E", "it");
-      #     vict.gender == :male ->
-      #       str = String.replace(str, "$S", "his");
-      #       str = String.replace(str, "$M", "him");
-      #       str = String.replace(str, "$E", "he");
-      #     vict.gender == :female ->
-      #       str = String.replace(str, "$S", "her");
-      #       str = String.replace(str, "$M", "her");
-      #       str = String.replace(str, "$E", "she");
-      #   end
-    end
-  end
+  defp pronoun("$n", user), do: user.screen_name
+  defp pronoun("$m", %{gender: :male}), do: "him"
+  defp pronoun("$m", %{gender: :female}), do: "her"
+  defp pronoun("$m", _), do: "them"
+  defp pronoun("$s", %{gender: :male}), do: "his"
+  defp pronoun("$s", %{gender: :female}), do: "her"
+  defp pronoun("$s", _), do: "their"
+  defp pronoun("$e", %{gender: :male}), do: "he"
+  defp pronoun("$e", %{gender: :female}), do: "she"
+  defp pronoun("$e", _), do: "they"
 
   def get_user(socket), do: socket.assigns.current_user
 
@@ -183,9 +176,13 @@ defmodule Emotext.Web.RoomChannel do
 
   def perform_action(socket, user, action, vict_name \\ nil) do
     if vict_name == nil do
-      action_user(socket, action.self_no_arg, user)
-      action_others(socket, action.others_no_arg, user)
-      save_action(action, user)
+      if action.self_no_arg || action.others_no_arg do
+        action_user(socket, action.self_no_arg, user)
+        action_others(socket, action.others_no_arg, user)
+        save_action(action, user)
+      else
+        sys_msg(socket, user, "Try /#{action.name} followed by a name.")
+      end
     else
       vict = Repo.one(UserQuery.by_screen_name(vict_name))
       vict = Emotext.User.change_screen_name(vict, vict_name)
@@ -205,7 +202,7 @@ defmodule Emotext.Web.RoomChannel do
         if action.self_not_found do
           sys_msg(socket, user, action_str(action.self_not_found, user))
         else
-          IO.puts("Wierd input #{vict_name}")
+          sys_msg(socket, user, "That person isn’t here.")
         end
       end
     end
@@ -231,25 +228,13 @@ defmodule Emotext.Web.RoomChannel do
 
   def handle_command(socket, body, user) do
     if body == "/?" do
-      actions = Repo.all(ActionQuery.available_to_user(user))
+      names =
+        ActionQuery.available_to_user(user)
+        |> Repo.all()
+        |> Enum.map(&("/" <> &1.name))
+        |> Enum.uniq()
 
-      Enum.each(Enum.chunk_every(actions, 5), fn a ->
-        sys_msg(
-          socket,
-          user,
-          Enum.reduce(a, "", fn x, acc ->
-            acc <>
-              "<span data-input-action=\"#{x.id}\">" <>
-              String.pad_trailing(x.name, 15) <> "</span>"
-          end)
-        )
-      end)
-
-      sys_msg(
-        socket,
-        user,
-        "\nExample: <b>/smile</b> will issue: <i>#{user.screen_name} smiles happily.</i>"
-      )
+      sys_msg(socket, user, Enum.join(names, "  "))
     else
       parts = String.split(body, ~r{\s+})
       command = Enum.at(parts, 0)

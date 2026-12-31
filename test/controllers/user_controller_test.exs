@@ -9,7 +9,10 @@ defmodule Emotext.UserControllerTest do
   end
 
   test "the registration page remains available to anonymous visitors", %{conn: conn} do
-    assert html_response(get(conn, "/users/new"), 200) =~ "New Account"
+    html = html_response(get(conn, "/users/new"), 200)
+    assert html =~ "Create an account"
+    assert html =~ ~s(name="user[username]")
+    assert html =~ ~s(name="user[password_confirmation]")
   end
 
   test "an authenticated user cannot edit another account", %{conn: conn} do

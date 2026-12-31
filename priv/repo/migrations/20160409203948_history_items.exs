@@ -13,12 +13,24 @@ defmodule Emotext.Repo.Migrations.HistoryItems do
         timestamps()
       end
 
-      execute "CREATE OR REPLACE FUNCTION prune_history_items() RETURNS TRIGGER AS $prune$ BEGIN DELETE FROM history_items WHERE id NOT IN (SELECT id FROM history_items ORDER BY inserted_at DESC LIMIT 500); RETURN NEW; END; $prune$ LANGUAGE plpgsql;"
-
-      execute """
+      if repo().__adapter__() == Ecto.Adapters.SQLite3 do
+        execute """
         CREATE TRIGGER history_items_prune_trigger
-        BEFORE INSERT ON history_items
-        EXECUTE FUNCTION prune_history_items();
-      """
+        AFTER INSERT ON history_items
+        BEGIN
+          DELETE FROM history_items WHERE rowid IN (
+            SELECT rowid FROM history_items ORDER BY inserted_at DESC, rowid DESC LIMIT -1 OFFSET 500
+          );
+        END
+        """, "DROP TRIGGER history_items_prune_trigger"
+      else
+        execute "CREATE OR REPLACE FUNCTION prune_history_items() RETURNS TRIGGER AS $prune$ BEGIN DELETE FROM history_items WHERE id NOT IN (SELECT id FROM history_items ORDER BY inserted_at DESC LIMIT 500); RETURN NEW; END; $prune$ LANGUAGE plpgsql;"
+
+        execute """
+          CREATE TRIGGER history_items_prune_trigger
+          BEFORE INSERT ON history_items
+          EXECUTE FUNCTION prune_history_items();
+        """
+      end
   end
 end

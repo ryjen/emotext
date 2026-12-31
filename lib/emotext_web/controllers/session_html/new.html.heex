@@ -1,18 +1,5 @@
-<br />
-
-<div class="green-well card">
-  <h3>Login</h3>
-
-  {render("_form.html",
-    assigns: [
-      changeset: @changeset,
-      action: Routes.login_path(@conn, :create)
-    ]
-  )}
-
-  <p>
-    Don't have an account? It will take a few keystrokes to <a href={
-      Routes.user_path(@conn, :new)
-    }>create one</a>.
-  </p>
+<div class="card">
+  <h3>Log in</h3>
+  <._form changeset={@changeset} action={~p"/login"} />
+  <p>New to Emotext? <a href={~p"/users/new"}>Create an account</a></p>
 </div>

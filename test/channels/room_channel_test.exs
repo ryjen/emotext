@@ -98,6 +98,24 @@ defmodule Emotext.RoomChannelTest do
     refute_push "msg:self", %{body: "retained-1"}
   end
 
+  test "built-ins install once and support commands, aliases and plain-text help", %{token: token} do
+    assert {244, 76} = Emotext.Catalog.install!()
+    assert {244, 76} = Emotext.Catalog.install!()
+    socket = join_lobby(token)
+    push(socket, "msg:input", %{"body" => "/?"})
+    assert_push "msg:sys", %{body: commands}, 2_000
+    assert "/wave" in String.split(commands)
+    refute commands =~ "<span"
+
+    push(socket, "msg:input", %{"body" => "/wave"})
+    assert_push "msg:action", %{action: "You wave."}
+    push(socket, "msg:input", %{"body" => ":)"})
+    assert_push "msg:action", %{action: "You smile happily."}
+    insert_user!("guest")
+    push(socket, "msg:input", %{"body" => "/smile guest-1234"})
+    assert_push "msg:action", %{action: "You smile at them."}
+  end
+
   test "another user's custom command is not visible" do
     owner = insert_user!("command-owner")
     other = insert_user!("command-other")

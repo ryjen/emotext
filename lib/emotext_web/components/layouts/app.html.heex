@@ -1,78 +1,35 @@
-<div class="container" role="main">
-  <header class="header">
-    <span class="logo">
-      <a href="/">
-        <span class="icon">ツ</span>
-        <span class="title">emotext</span>
-        <span class="subtitle"><u>emote</u>: verb. To show or pretend emotion.</span>
-      </a>
-    </span>
-
-    <ul class="nav nav-pills">
-      <li>
-        <a href={~p"/help"}>
-          <i class="fa fa-question-circle" aria-hidden="true"></i>help
-        </a>
-      </li>
-      <%= if current_user(@conn) do %>
-        <%= if is_guest?(current_user(@conn)) do %>
-          <li>
-            <a href={~p"/users/new"}>
-              <i class="fa fa-user-plus" aria-hidden="true"></i>register
-            </a>
-          </li>
-          <li>
-            <a href={~p"/login"}>
-              <i class="fa fa-sign-in" aria-hidden="true"></i>login
-            </a>
-          </li>
-        <% else %>
-          <li>
-            <a href={~p"/users/#{current_user(@conn).id}"}>
-              <i class="fa fa-user" aria-hidden="true"></i>{current_user(@conn).screen_name}
-            </a>
-          </li>
-          <li>
-            <.link href={~p"/logout"} method="delete">
-              <i class="fa fa-sign-out" aria-hidden="true"></i>logout
-            </.link>
-          </li>
-        <% end %>
-      <% else %>
-        <li>
-          <a href={~p"/users/new"}>
-            <i class="fa fa-user-plus" aria-hidden="true"></i>register
-          </a>
-        </li>
-        <li>
-          <a href={~p"/login"}>
-            <i class="fa fa-sign-in" aria-hidden="true"></i>login
-          </a>
-        </li>
-      <% end %>
-    </ul>
-  </header>
-
-  {@inner_content}
-
-  <footer class="footer">
-    <span class="pull-left">
+<div class="shell">
+  <header class="mast">
+    <a class="brand" href="/" aria-label="Emotext home">
+      <svg viewBox="0 0 36 32" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M6 1h24v3h3v3h3v14h-3v3h-3v3H16l-7 5v-5H6v-3H3v-3H0V7h3V4h3z"
+        />
+        <path fill="#171629" d="M9 9h4v5H9zm14 0h4v5h-4zM13 17h10v3H13z" />
+      </svg>
+      emotext
+    </a>
+    <nav aria-label="Main">
+      <a href={~p"/help"}>Help</a>
       <%= if current_user(@conn) && !is_guest?(current_user(@conn)) do %>
-        create an <a href={~p"/users/#{current_user(@conn).id}"}>action</a>
-        or <a href={~p"/users/#{current_user(@conn).id}/aliases"}>alias</a>
+        <a href={~p"/users/#{current_user(@conn).id}"}>Profile</a>
+        <.link href={~p"/logout"} method="delete">Log out</.link>
       <% else %>
-        <a href={~p"/login"}>login</a> to customize
+        <a href={~p"/login"}>Log in</a>
+        <a class="signup" href={~p"/users/new"}>Sign up</a>
       <% end %>
-      &nbsp; | &nbsp; Press the <i class="fa fa-bolt text-warning" aria-hidden="true"></i>
-      or use the <b>/</b>
-      prefix to send an action
-    </span>
-    <span class="pull-right">
-      &copy; <a href="mailto:c0der78@gmail.com?subject=Emotext">Ryan Jennings</a>
-      2015 | <a href="/api">API</a>
-    </span>
+    </nav>
+  </header>
+  <main class="content">{@inner_content}</main>
+  <footer class="site-foot">
+    <span>© <a href="mailto:c0der78@gmail.com?subject=Emotext">Ryan Jennings</a></span>
+    <%= if current_user(@conn) && !is_guest?(current_user(@conn)) do %>
+      <a href={~p"/users/#{current_user(@conn).id}"}>Actions</a>
+      <a href={~p"/users/#{current_user(@conn).id}/aliases"}>Aliases</a>
+    <% end %>
+    <a href="/api">API</a>
   </footer>
 </div>
-<!-- /container -->
-<script src={"#{static_path(@conn, "/assets/app.js")}"}>
+<script src={static_path(@conn, "/assets/app.js")}>
 </script>

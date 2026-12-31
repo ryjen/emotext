@@ -9,9 +9,11 @@ defmodule Emotext.Web.PageController do
   plug Guardian.Plug.EnsureAuthenticated when action not in [:help]
 
   def index(conn, _params) do
+    user = Guardian.Plug.current_resource(conn)
+
     render(conn, "index.html",
-      actions: Repo.all(ActionQuery.sorted()),
-      current_user: Guardian.Plug.current_resource(conn)
+      actions: Repo.all(ActionQuery.available_to_user(user)) |> Enum.uniq_by(& &1.name),
+      current_user: user
     )
   end
 

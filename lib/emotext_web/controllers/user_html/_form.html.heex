@@ -6,101 +6,51 @@
   role="form"
   class="form-horizontal"
 >
-  <%= if f.errors != [] do %>
-    <div class="alert alert-danger">
-      <p>Oops, something went wrong! Please check the errors below:</p>
-      <ul>
-        <%= for {attr, message} <- f.errors do %>
-          <li>{humanize(attr)} {message}</li>
-        <% end %>
-      </ul>
-    </div>
-  <% end %>
-
-  <div class="form-group">
-    <label for={input_id(f, :username)} class="col-sm-2 control-label">Username:</label>
-    <div class="col-sm-10">
-      <input
-        type="text"
-        name={input_name(f, :username)}
-        class="form-control"
-        id={input_id(f, :username)}
-        aria-describedby="helpBlock"
-        value={f.data.username}
-        placeholder="Enter user name"
-      />
-      <span id="helpBlock" class="help-block">This will be your unique username.</span>
-    </div>
+  <div :if={@changeset.errors != [] && @changeset.action != nil} role="alert" class="alert">
+    <p :for={{field, {message, _}} <- @changeset.errors}>{humanize(field)} {message}</p>
   </div>
-
-  <div class="form-group">
-    <label for={input_id(f, :email)} class="col-sm-2 control-label">Email:</label>
-    <div class="col-sm-10">
-      <input
-        type="email"
-        name={input_name(f, :email)}
-        class="form-control"
-        id={input_id(f, :email)}
-        aria-describedby="helpBlock"
-        value={f.data.email}
-        placeholder="Enter email address"
-      />
-      <span id="helpBlock" class="help-block">This will be your unique email address.</span>
-    </div>
+  <div :for={{field, label} <- [username: "Username", email: "Email"]} class="form-group">
+    <label for={input_id(f, field)}>{label}</label>
+    <input
+      type={if field == :email, do: "email", else: "text"}
+      name={input_name(f, field)}
+      id={input_id(f, field)}
+      value={f[field].value}
+      autocomplete={Atom.to_string(field)}
+      class="form-control"
+      required
+    />
   </div>
-
   <div class="form-group">
-    <label for={input_id(f, :gender)} class="col-sm-2 control-label">Gender:</label>
-    <div class="col-sm-10">
-      <select name={Phoenix.HTML.Form.input_name(f, :gender)} class="form-control">
-        <option value=":unknown">Not Specified</option>
-        <option value=":male">Male</option>
-        <option value=":female">Female</option>
-      </select>
-    </div>
+    <label for={input_id(f, :gender)}>Gender</label>
+    <select id={input_id(f, :gender)} name={input_name(f, :gender)} class="form-control">
+      {Phoenix.HTML.Form.options_for_select(
+        [{"Not specified", "unknown"}, {"Male", "male"}, {"Female", "female"}],
+        f[:gender].value
+      )}
+    </select>
   </div>
-
-  <div class="form-group">
-    <label for={input_id(f, :password)} class="col-sm-2 control-label">Password:</label>
-    <div class="col-sm-10">
-      <input
-        type="password"
-        name={input_name(f, :password)}
-        class="form-control"
-        data-minlength="8"
-        id={input_id(f, :password)}
-        aria-describedby="helpBlock"
-        placeholder="Enter Password"
-      />
-      <span id="helpBlock" class="help-block">This will be your password.</span>
-      <div class="help-block">Minimum of 8 characters</div>
-      <div class="help-block with-errors"></div>
-    </div>
-  </div>
-
-  <div class="form-group">
-    <label for={input_id(f, :password_confirmation)} class="col-sm-2 control-label">
-      Confirm:
-    </label>
-    <div class="col-sm-10">
-      <input
-        type="password"
-        name={input_name(f, :password_confirmation)}
-        class="form-control"
-        data-minlength="8"
-        id={input_id(f, :password_confirmation)}
-        aria-describedby="helpBlock"
-        placeholder="Confirm Password"
-      />
-      <span id="helpBlock" class="help-block">Please confirm your password.</span>
-      <div class="help-block">Must match password</div>
-    </div>
+  <div
+    :for={{field, label} <- [password: "Password", password_confirmation: "Confirm password"]}
+    class="form-group"
+  >
+    <label for={input_id(f, field)}>{label}</label>
+    <input
+      type="password"
+      name={input_name(f, field)}
+      class="form-control"
+      minlength="8"
+      autocomplete="new-password"
+      id={input_id(f, field)}
+      required={is_nil(@user_del_path)}
+    />
+    <span :if={field == :password} class="help-block">Use at least 8 characters.</span>
   </div>
 
   <div class="form-group">
     <div class="col-sm-offset-2">
       <button type="submit" class="btn btn-primary">
-        <i class="fa fa-check" aria-hidden="true"></i> Save
+        {if @user_del_path, do: "Save changes", else: "Create account"}
       </button>
       <%= if @user_del_path do %>
         <.link

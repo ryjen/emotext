@@ -2,8 +2,9 @@
 
 <div class="card green-well">
   <div class="row">
-    <h3 class="col-sm-offset-2">New Account</h3>
+    <h3 class="col-sm-offset-2">Create an account</h3>
   </div>
 
+  <p :if={Phoenix.Flash.get(@flash, :error)} role="alert">{Phoenix.Flash.get(@flash, :error)}</p>
   <._form changeset={@changeset} action={Routes.user_path(@conn, :create)} user_del_path={nil} />
 </div>
