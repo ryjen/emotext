@@ -1,79 +1,71 @@
-<div id="chat-window">
+<section id="chat-window" aria-label="Chat">
+  <header class="sky">
+    <div>
+      <h1 id="chat-room">Lobby</h1>
+      <span id="connection" role="status">Connecting…</span>
+    </div>
+    <button
+      id="chat-menu"
+      aria-controls="chat-users"
+      aria-expanded="false"
+      aria-label="People in the lobby"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5" />
+      </svg>
+      <span id="people-count">1</span>
+    </button>
+  </header>
   <div class="output">
-    <div id="messages" class="green-well"></div>
-    <div class="input-group">
-      <span
-        class="input-group-addon"
+    <div id="messages" role="log" aria-label="Lobby messages" tabindex="0">
+      <div class="welcome">
+        <h2>Welcome to the lobby!</h2>
+        <p>
+          Try <button data-input-action="wave">/wave</button>
+          or type <kbd>/</kbd>
+          to browse commands.
+        </p>
+      </div>
+    </div>
+    <div class="composer">
+      <div id="command-picker" hidden>
+        <header>
+          <strong>Slash commands</strong>
+          <span id="match-count" role="status"></span>
+          <button id="close-picker" aria-label="Close commands">×</button>
+        </header>
+        <div id="chat-actions">
+          <button :for={action <- @actions} data-input-action={action.name}>/{action.name}</button>
+        </div>
+      </div>
+      <button
         id="action-addon"
-        data-toggle="modal"
-        data-target="#action-modal"
-      >
-        <i class="fa fa-bolt text-warning" aria-hidden="true"></i>
-      </span>
+        aria-label="Browse slash commands"
+        title="Slash commands"
+        aria-controls="command-picker"
+        aria-expanded="false"
+      >/</button>
       <input
         id="chat-input"
-        type="text"
-        class="form-control"
+        aria-label="Message the lobby"
         autocomplete="off"
-        placeholder="Enter a message or an action"
-        aria-describedby="enter-addon"
+        enterkeyhint="send"
+        autocapitalize="none"
+        placeholder="Message or /command"
       />
-      <span class="input-group-addon" id="enter-addon">
-        <i class="fa fa-send" aria-hidden="true"></i>
-      </span>
+      <button id="enter-addon" aria-label="Send message" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 9-18 9 3-9zM6 12h14" /></svg>
+      </button>
     </div>
   </div>
-
-  <div id="chat-users" class="menu blue-well open">
-    <div class="row">
-      <div class="col-md-1"><i class="fa fa-users" aria-hidden="true"></i></div>
-      <div id="chat-room" class="col-md-7"></div>
-      <div class="col-md-1 users-collapser"><i class="fa fa-bars" aria-hidden="true"></i></div>
-    </div>
-    <hr />
-    <%= if @current_user do %>
-      <ul>
-        <li id={@current_user.screen_name} data-input-user={@current_user.id}>
-          <b>{@current_user.screen_name}</b>
-        </li>
-      </ul>
-    <% end %>
-  </div>
-
-  <div id="chat-menu" class="hidden users-collapser">
-    <i class="fa fa-bars" aria-hidden="true"></i>
-  </div>
-</div>
-
-<div
-  id="action-modal"
-  class="modal fade"
-  tabindex="-1"
-  role="dialog"
-  aria-labelledby="action-modal-title"
->
-  <div class="modal-dialog" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
-        <h4 class="modal-title" id="action-modal-title">Select an Action</h4>
-      </div>
-      <div class="modal-body orange-well" id="chat-actions">
-        <%= for chunk <- Enum.chunk_every(@actions, 4) do %>
-          <div class="row">
-            <%= for action <- chunk do %>
-              <div class="col-lg-3 col-md-3 col-sm-3" data-input-action="{action.id}">
-                {action.name}
-              </div>
-            <% end %>
-          </div>
-        <% end %>
-      </div>
-      <!-- /.modal-content -->
-    </div>
-    <!-- /.modal-dialog -->
-  </div>
-  <!-- /.modal -->
-</div>
+  <aside id="chat-users" aria-label="People in the lobby">
+    <h2>People <span id="count">1</span></h2>
+    <ul>
+      <li data-input-user={@current_user.screen_name}>
+        <button>{@current_user.screen_name}</button>
+      </li>
+    </ul>
+    <p>Choose a name to add it to your message.</p>
+  </aside>
+</section>

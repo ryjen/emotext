@@ -5,7 +5,13 @@ defmodule Emotext.RuntimeSecretTest do
 
   @env_key "SECRET_KEY_BASE"
   @file_env_key "SECRET_KEY_BASE_FILE"
-  @managed_env [@env_key, @file_env_key, "DATABASE_URL", "GUARDIAN_SECRET_KEY"]
+  @managed_env [
+    @env_key,
+    @file_env_key,
+    "DATABASE_URL",
+    "SQLITE_DATABASE_PATH",
+    "GUARDIAN_SECRET_KEY"
+  ]
 
   setup do
     original = Map.new(@managed_env, &{&1, System.get_env(&1)})
@@ -36,6 +42,7 @@ defmodule Emotext.RuntimeSecretTest do
   test "production runtime config consumes the file-backed secret" do
     path = write_secret!("runtime-file-secret\n")
     System.put_env(@file_env_key, path)
+    System.put_env("SQLITE_DATABASE_PATH", "/tmp/emotext-test.sqlite3")
     System.put_env("DATABASE_URL", "ecto://postgres:postgres@localhost/emotext_test")
     System.put_env("GUARDIAN_SECRET_KEY", "guardian-secret")
 

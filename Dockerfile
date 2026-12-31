@@ -29,6 +29,9 @@ COPY config/config.exs config/prod.exs config/
 RUN mix deps.get --only prod
 RUN mix deps.compile
 
+ARG EMOTEXT_DB=postgres
+ENV EMOTEXT_DB=${EMOTEXT_DB}
+
 # Copy the rest of the app
 COPY priv priv
 COPY lib lib

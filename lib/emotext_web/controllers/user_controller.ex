@@ -49,7 +49,7 @@ defmodule Emotext.Web.UserController do
         end
       end
     else
-      render(conn, "new.html", changeset: changeset)
+      render(conn, "new.html", changeset: %{changeset | action: :insert})
     end
   end
 

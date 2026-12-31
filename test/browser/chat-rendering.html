@@ -12,7 +12,15 @@
     <div class="output">
       <div id="messages" style="white-space:pre-wrap"></div>
       <input id="chat-input">
-      <button id="enter-addon">Send</button>
+      <button id="enter-addon" disabled>Send</button>
+      <button id="action-addon">Emotes</button>
+      <div id="command-picker" hidden>
+        <button id="close-picker">Close</button><span id="match-count"></span>
+        <div id="chat-actions">
+          <button data-input-action="wave">/wave</button>
+          <button data-input-action="smile">/smile</button>
+        </div>
+      </div>
     </div>
     <div id="chat-users" class="open"><ul><li data-input-user="self">self</li></ul></div>
     <div id="chat-room"></div>
@@ -63,6 +71,18 @@
         matches[0].click()
         const input = document.getElementById("chat-input")
         assert(input.value === name, "participant insertion failed")
+        document.getElementById("chat-menu").click()
+        assert(users.parentElement.classList.contains("expanded"), "mobile people list did not open")
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}))
+        assert(!users.parentElement.classList.contains("expanded"), "Escape did not close people list")
+        input.value = "/wa"
+        input.dispatchEvent(new Event("input"))
+        assert(!document.getElementById("command-picker").hidden, "command picker did not open")
+        assert(document.querySelector('[data-input-action="smile"]').hidden, "wrong command matched")
+        document.querySelector('[data-input-action="wave"]').click()
+        assert(input.value === "/wave " && document.activeElement === input, "command insertion failed")
+        input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", isComposing: true}))
+        assert(input.value === "/wave ", "composition was sent prematurely")
         input.value = "  hello world  "
         input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}))
         assert(channel.sent.some((msg) => msg.event === "msg:input" && msg.payload.body === "hello world"),
