@@ -9,8 +9,10 @@ defmodule Emotext.RuntimeSecretTest do
     @env_key,
     @file_env_key,
     "DATABASE_URL",
+    "DATABASE_URL_FILE",
     "SQLITE_DATABASE_PATH",
-    "GUARDIAN_SECRET_KEY"
+    "GUARDIAN_SECRET_KEY",
+    "GUARDIAN_SECRET_KEY_FILE"
   ]
 
   setup do
@@ -54,6 +56,42 @@ defmodule Emotext.RuntimeSecretTest do
       |> Keyword.fetch!(Emotext.Web.Endpoint)
 
     assert endpoint_config[:secret_key_base] == "runtime-file-secret"
+  end
+
+  test "production database and Guardian files take precedence and fail closed" do
+    System.put_env(@env_key, "environment-secret")
+    System.put_env("SQLITE_DATABASE_PATH", "/tmp/emotext-test.sqlite3")
+    System.put_env("DATABASE_URL", "ecto://localhost/unused")
+    System.put_env("GUARDIAN_SECRET_KEY", "unused")
+    System.put_env("DATABASE_URL_FILE", write_secret!("ecto://localhost/emotext_test\n"))
+    System.put_env("GUARDIAN_SECRET_KEY_FILE", write_secret!("guardian-file-secret\n"))
+
+    config = Config.Reader.read!("config/runtime.exs", env: :prod)
+    assert config[:emotext][Emotext.Guardian][:secret_key] == "guardian-file-secret"
+
+    keys =
+      case Emotext.Repo.__adapter__() do
+        Ecto.Adapters.Postgres ->
+          assert config[:emotext][Emotext.Repo][:url] == "ecto://localhost/emotext_test"
+          ~w(DATABASE_URL_FILE GUARDIAN_SECRET_KEY_FILE)
+
+        Ecto.Adapters.SQLite3 ->
+          System.put_env("DATABASE_URL_FILE", "")
+          sqlite = Config.Reader.read!("config/runtime.exs", env: :prod)
+          assert sqlite[:emotext][Emotext.Repo][:database] == "/tmp/emotext-test.sqlite3"
+          ~w(GUARDIAN_SECRET_KEY_FILE)
+      end
+
+    for key <- keys do
+      path = System.fetch_env!(key)
+      System.put_env(key, write_secret!("\n"))
+
+      assert_raise RuntimeError, "#{key} points to an empty secret file", fn ->
+        Config.Reader.read!("config/runtime.exs", env: :prod)
+      end
+
+      System.put_env(key, path)
+    end
   end
 
   test "file secret preserves leading whitespace while trimming trailing whitespace" do

@@ -4,7 +4,7 @@ Do not commit production credentials, signing keys, access tokens, or private us
 
 ## Configuration
 
-Production secrets are supplied at runtime through environment variables. See `.env.example` for variable names only.
+Production secrets are supplied at runtime through environment variables or mounted files as described in the README. See `.env.example` for variable names only.
 
 OAuth credentials previously present in repository history have been rotated. Historical values must be considered permanently public and must never be reused.
 

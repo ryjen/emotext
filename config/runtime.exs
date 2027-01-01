@@ -38,7 +38,7 @@ if config_env() == :prod do
 
     Ecto.Adapters.Postgres ->
       config :emotext, Emotext.Repo,
-        url: System.fetch_env!("DATABASE_URL"),
+        url: Emotext.RuntimeSecret.fetch!("DATABASE_URL", "DATABASE_URL_FILE"),
         pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
         socket_options: if(System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: [])
   end
@@ -69,11 +69,7 @@ if config_env() == :prod do
     secret_key_base: secret_key_base
 
   guardian_secret_key =
-    System.get_env("GUARDIAN_SECRET_KEY") ||
-      raise """
-      environment variable GUARDIAN_SECRET_KEY is missing.
-      Generate an independent high-entropy secret for Guardian token signing.
-      """
+    Emotext.RuntimeSecret.fetch!("GUARDIAN_SECRET_KEY", "GUARDIAN_SECRET_KEY_FILE")
 
   config :emotext, Emotext.Guardian,
     issuer: "emotext",
